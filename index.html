@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FakeStore</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui; }
+        body { background: #f5f7fb; min-height: 100vh; display: flex; flex-direction: column; }
+        .disclaimer { background: #fef9c3; color: #854d0e; text-align: center; padding: 0.7rem 1rem; font-weight: 500; border-bottom: 2px solid #facc15; }
+        header { background: #1e293b; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        header h1 span { color: #facc15; }
+        .cart-icon { background: #334155; padding: 0.5rem 1.2rem; border-radius: 40px; cursor: pointer; }
+        .cart-icon .badge { background: #ef4444; border-radius: 50%; padding: 0.1rem 0.6rem; margin-left: 0.3rem; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; flex: 1; }
+        .filters { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+        .filters input, .filters select { padding: 0.6rem 1rem; border: 2px solid #d1d5db; border-radius: 30px; font-size: 1rem; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.8rem; }
+        .product-card { background: white; border-radius: 16px; padding: 1.2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; border: 1px solid #e9edf2; }
+        .product-card img { width: 100%; max-height: 150px; object-fit: contain; margin-bottom: 0.8rem; }
+        .product-card h3 { font-size: 1rem; margin-bottom: 0.2rem; }
+        .product-card .price { font-size: 1.3rem; font-weight: 700; margin: 0.3rem 0; }
+        .product-card .price::before { content: '$'; }
+        .product-card button { background: #3b82f6; color: white; border: none; padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; cursor: pointer; width: 100%; max-width: 140px; }
+        .product-card button:hover { background: #2563eb; }
+        .cart-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 999; display: none; justify-content: flex-end; }
+        .cart-overlay.open { display: flex; }
+        .cart-panel { background: white; width: 380px; max-width: 90vw; padding: 1.8rem 1.5rem; height: 100vh; overflow-y: auto; }
+        .cart-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.8rem; }
+        .cart-close { font-size: 2rem; cursor: pointer; background: none; border: none; }
+        .cart-items { list-style: none; flex: 1; }
+        .cart-items li { display: flex; justify-content: space-between; padding: 0.7rem 0; border-bottom: 1px solid #f1f5f9; }
+        .cart-total { font-size: 1.3rem; font-weight: 700; border-top: 2px solid #e9edf2; padding-top: 1rem; display: flex; justify-content: space-between; }
+        .checkout-btn { background: #22c55e; color: white; border: none; padding: 0.9rem; border-radius: 60px; font-weight: 700; font-size: 1.1rem; margin-top: 1rem; cursor: pointer; width: 100%; }
+        .checkout-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        footer { text-align: center; padding: 1.5rem; color: #94a3b8; border-top: 1px solid #e9edf2; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+    <div class="disclaimer">⚠️ <strong>DISCLAIMER:</strong> This is a <strong>FAKE store</strong> for demonstration purposes only. No real products are sold.</div>
+    <header>
+        <h1>🛍️ <span>Fake</span>Store</h1>
+        <div class="cart-icon" id="cartToggle">🛒 Cart <span class="badge" id="cartCount">0</span></div>
+    </header>
+    <main class="container">
+        <div class="filters">
+            <input type="text" id="searchInput" placeholder="🔍 Search products..." />
+            <select id="categoryFilter"><option value="all">All Categories</option></select>
+        </div>
+        <div class="products-grid" id="productGrid"></div>
+    </main>
+    <div class="cart-overlay" id="cartOverlay">
+        <div class="cart-panel">
+            <div class="cart-header"><h2>🛒 Your Cart</h2><button class="cart-close" id="cartClose">✕</button></div>
+            <ul class="cart-items" id="cartList"><li class="cart-empty">Your cart is empty.</li></ul>
+            <div class="cart-total"><span>Total</span><span id="cartTotalPrice">$0.00</span></div>
+            <button class="checkout-btn" id="checkoutBtn" disabled>Proceed to Checkout (Fake)</button>
+        </div>
+    </div>
+    <footer>FakeStore &bull; Demo project &bull; Not a real store</footer>
+    <script>
+        const products = [
+            { id: 1, title: "Wireless Headphones", category: "Electronics", price: 49.99, image: "https://picsum.photos/id/1/200/200" },
+            { id: 2, title: "Smart Watch", category: "Electronics", price: 89.99, image: "https://picsum.photos/id/2/200/200" },
+            { id: 3, title: "Running Shoes", category: "Sports", price: 74.50, image: "https://picsum.photos/id/3/200/200" },
+            { id: 4, title: "Cotton T-Shirt", category: "Clothing", price: 19.99, image: "https://picsum.photos/id/4/200/200" },
+            { id: 5, title: "Coffee Maker", category: "Home", price: 129.00, image: "https://picsum.photos/id/5/200/200" },
+            { id: 6, title: "Backpack", category: "Accessories", price: 39.95, image: "https://picsum.photos/id/6/200/200" },
+            { id: 7, title: "Mechanical Keyboard", category: "Electronics", price: 99.00, image: "https://picsum.photos/id/7/200/200" },
+            { id: 8, title: "Yoga Mat", category: "Sports", price: 24.99, image: "https://picsum.photos/id/8/200/200" },
+            { id: 9, title: "Denim Jacket", category: "Clothing", price: 59.50, image: "https://picsum.photos/id/9/200/200" },
+            { id: 10, title: "Desk Lamp", category: "Home", price: 34.99, image: "https://picsum.photos/id/10/200/200" },
+            { id: 11, title: "Sunglasses", category: "Accessories", price: 14.99, image: "https://picsum.photos/id/11/200/200" },
+            { id: 12, title: "Bluetooth Speaker", category: "Electronics", price: 44.50, image: "https://picsum.photos/id/12/200/200" },
+        ];
+        let cart = [];
+        let filteredProducts = [...products];
+        const grid = document.getElementById('productGrid');
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const cartList = document.getElementById('cartList');
+        const cartCount = document.getElementById('cartCount');
+        const cartTotalPrice = document.getElementById('cartTotalPrice');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        
+        function renderProducts() {
+            const query = searchInput.value.toLowerCase().trim();
+            const category = categoryFilter.value;
+            filteredProducts = products.filter(p => {
+                return p.title.toLowerCase().includes(query) && (category === 'all' || p.category === category);
+            });
+            if (filteredProducts.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:2rem;">No products found.</p>`;
+                return;
+            }
+            grid.innerHTML = filteredProducts.map(p => `
+                <div class="product-card">
+                    <img src="${p.image}" alt="${p.title}" loading="lazy" />
+                    <div style="font-size:0.75rem;color:#64748b;">${p.category}</div>
+                    <h3>${p.title}</h3>
+                    <div class="price">${p.price.toFixed(2)}</div>
+                    <button onclick="addToCart(${p.id})">Add to cart</button>
+                </div>
+            `).join('');
+        }
+        
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            if (cart.find(item => item.id === id)) { alert('Already in cart!'); return; }
+            cart.push({ id: product.id, title: product.title, price: product.price });
+            updateCartUI();
+            document.getElementById('cartOverlay').classList.add('open');
+        }
+        
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            updateCartUI();
+        }
+        
+        function updateCartUI() {
+            cartCount.textContent = cart.length;
+            if (cart.length === 0) {
+                cartList.innerHTML = `<li class="cart-empty">Your cart is empty.</li>`;
+            } else {
+                cartList.innerHTML = cart.map(item => `
+                    <li>
+                        <div><strong>${item.title}</strong><br><span style="color:#475569;">$${item.price.toFixed(2)}</span></div>
+                        <button onclick="removeFromCart(${item.id})" style="background:#fee2e2;border:none;color:#b91c1c;padding:0.2rem 0.8rem;border-radius:30px;cursor:pointer;">✕</button>
+                    </li>
+                `).join('');
+            }
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            cartTotalPrice.textContent = '$' + total.toFixed(2);
+            checkoutBtn.disabled = cart.length === 0;
+        }
+        
+        // Categories
+        const cats = [...new Set(products.map(p => p.category))];
+        cats.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            categoryFilter.appendChild(opt);
+        });
+        
+        searchInput.addEventListener('input', renderProducts);
+        categoryFilter.addEventListener('change', renderProducts);
+        document.getElementById('cartToggle').onclick = () => document.getElementById('cartOverlay').classList.add('open');
+        document.getElementById('cartClose').onclick = () => document.getElementById('cartOverlay').classList.remove('open');
+        document.getElementById('cartOverlay').onclick = (e) => { if (e.target === e.currentTarget) document.getElementById('cartOverlay').classList.remove('open'); };
+        checkoutBtn.onclick = () => { if (cart.length === 0) return; alert('🎉 FAKE checkout! No payment processed.'); cart = []; updateCartUI(); document.getElementById('cartOverlay').classList.remove('open'); };
+        
+        renderProducts();
+        updateCartUI();
+    </script>
+</body>
+  </html>
